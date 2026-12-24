@@ -25,10 +25,14 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extract project
+            - name: Extract project
         run: |
-          mkdir buildsrc
-          unzip SchoolScheduleWidget-Android-project.zip -d buildsrc
+          echo "Файлы в корне:"
+          ls -la
+          echo "Ищем архив:"
+          find . -maxdepth 4 -type f -name "*.zip"
+          mkdir -p buildsrc
+          unzip -o ./SchoolScheduleWidget-Android-project.zip -d buildsrc
 
       - name: Build APK
         run: |
