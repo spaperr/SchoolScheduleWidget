@@ -1,0 +1,74 @@
+
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    name: Build SchoolScheduleWidget
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Получаем файлы репозитория
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2. Устанавливаем Java 17
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # 3. Устанавливаем Gradle
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      # 4. Проверяем наличие ZIP и распаковываем проект
+      - name: Find and extract project
+        run: |
+          echo "Содержимое репозитория:"
+          ls -la
+
+          echo "Поиск ZIP:"
+          find . -type f -name "*.zip"
+
+          ZIP_FILE=$(find . -maxdepth 4 -type f \
+            -name "SchoolScheduleWidget-Android-project.zip" \
+            | head -n 1)
+
+          if [ -z "$ZIP_FILE" ]; then
+            echo "ОШИБКА: ZIP-файл не найден!"
+            exit 1
+          fi
+
+          mkdir -p buildsrc
+          unzip -o "$ZIP_FILE" -d buildsrc
+
+          echo "Содержимое buildsrc:"
+          ls -la buildsrc
+
+      # 5. Собираем APK
+      - name: Build APK
+        run: |
+          cd buildsrc
+          gradle assembleDebug
+
+      # 6. Проверяем APK
+      - name: Check APK
+        run: |
+          find buildsrc -type f -name "*.apk"
+
+      # 7. Загружаем APK
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SchoolScheduleWidget-APK
+          path: buildsrc/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
